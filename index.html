@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script>
+// Gäste: …/   Team: …/?intern   (eigenes Startbildschirm-Symbol je Ansicht)
+window.INTERN = /[?&]intern\b/.test(location.search);
+document.write('<link rel="manifest" href="manifest-' + (INTERN ? 'intern' : 'gast') + '.webmanifest">');
+document.title = INTERN ? "E&C Programm Intern" : "Expand & Connect Programm";
+</script>
+<title>Expand & Connect Programm</title>
+<meta name="description" content="Festivalprogramm „Expand & Connect“ zum Ansehen am Handy, Tag für Tag mit Reitern. Jeder Programmpunkt ist eine Karte mit großer Uhrzeit, Raum in eigener Farbe, Teacher, eingeteilten Volunteers und einem Zeitstreifen, der die Dauer zeigt. Pausen erscheinen als freie Lücken. Ähnlich einem gedruckten Festival-Programmheft.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, ein Programmheft für die Festivalwoche
+   IDEA gedrucktes Festival-Programm: große hängende Uhrzeiten, farbige Raumkennung wie auf dem Gelände-Plan
+   PICTURE die Tagesliste selbst, jede Karte mit einem Zeitstreifen 08–24 Uhr, der die Dauer zeigt
+   COLOUR weiß / nachts fast schwarz, Raumfarben blau, grün, orange, violett, Essen gelb, Signalrot für fehlende Volunteers
+   TYPE Archivo breit 800 für Zeiten und Tage + Archivo
+   LAYOUT Handy: Tagesreiter oben klebend, Raumfilter, dann Liste; Laptop: gleiche Liste in 720px Spalte */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#141414,#eeeeee);--mute:light-dark(#55555f,#c9c9d6);--line:light-dark(#e6e6e6,#2a2b2e);--card:light-dark(#ffffff,#18191c);
+--r1:light-dark(#3a3aa6,#8f8ff0);--r1b:light-dark(#e7e7f7,#22224a);--r2:light-dark(#2e7a4c,#6fcf98);--r2b:light-dark(#e2f1e8,#16301f);
+--r3:light-dark(#c81f7d,#f27ab8);--r3b:light-dark(#fbe4f0,#3d1730);--rw:light-dark(#3f8fc4,#86c4ec);--rwb:light-dark(#e2f0f9,#15293a);
+--meal:light-dark(#f6d66a,#c9a93a);--mealb:light-dark(#fdf4d2,#2f2a17);--plen:light-dark(#6d4fc0,#b39cf0);--plenb:light-dark(#eee9fa,#241d3a);--red:light-dark(#d61f2c,#ff6b6b);--brand:light-dark(#3a3aa6,#9a9af5);--accent:light-dark(#c81f7d,#f27ab8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Archivo",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--accent);padding:10px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:720px;margin:0 auto}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+h1{margin:0;color:var(--brand);font-weight:800;font-stretch:115%;font-size:22px;letter-spacing:-.02em;line-height:1.05}
+.sample{font-size:13px;color:var(--mute)}
+.stand{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.stand b{color:var(--brand);font-size:16px;font-weight:800}
+.stand>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foot{font-size:13px;color:var(--mute);margin:20px 0 0;text-align:center}
+.foot button{background:none;border:0;padding:6px 4px;color:var(--brand);font:600 13px/1 "Archivo",sans-serif;cursor:pointer}
+.stand button{height:36px;width:36px;padding:0;font-size:20px!important;border-radius:18px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 13px/1 "Archivo",sans-serif;cursor:pointer}
+.days{display:flex;gap:6px;margin-top:0;overflow-x:auto;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.days button{flex:1 0 auto;min-width:44px;height:44px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:800 16px/1 "Archivo",sans-serif;font-stretch:112%;cursor:pointer}
+.days button[aria-pressed=true]{background:var(--brand);color:light-dark(#fff,#111214);border-color:var(--brand)}
+.filt{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.filt::-webkit-scrollbar{display:none}
+.filt button{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 14px/1 "Archivo",sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
+.filt button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+button:focus-visible{outline:3px solid var(--r1);outline-offset:2px}
+</style>
+<style>
+.kopf{background:#000;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px}
+.kopf img{display:block;height:44px;width:auto;max-width:100%;margin:0 auto 0 0}
+.kopf .wrap{max-width:720px;margin:0 auto}
+</style>
+<div class="kopf"><div class="wrap"><img id="kopfbild" src="kopf-gast.png" alt="Expand &amp; Connect – Programm"></div></div>
+<script>if (window.INTERN) document.getElementById("kopfbild").src = "kopf-intern.png";</script>
+<header class="top"><div class="wrap">
+  <nav class="days" id="days" aria-label="Tage"></nav>
+  <div class="filt" id="filt" aria-label="Raum"></div>
+</div></header>
+
+<style>
+main{padding:6px max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.slot{display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 10px;padding-top:14px}
+.time{color:var(--brand);font-weight:800;font-stretch:118%;font-size:21px;letter-spacing:-.02em;line-height:1;white-space:nowrap;padding-top:6px}
+.cards{display:grid;gap:8px}
+.lade{text-align:center;color:var(--mute);font-size:16px;padding:40px 16px}
+.card{background:color-mix(in srgb,var(--rc) 9%,var(--card));border:1px solid color-mix(in srgb,var(--rc) 30%,var(--card));border-left:6px solid var(--rc);border-radius:10px;padding:10px 12px 9px;box-shadow:0 3px 10px light-dark(rgba(0,0,0,.12),rgba(0,0,0,.45))}
+.card .room{background:color-mix(in srgb,var(--rc) 22%,var(--card))}
+.card .t{font-weight:700;font-size:16px;line-height:1.25}
+.card .who{color:var(--ink);font-size:16px;font-weight:500;margin-top:3px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px;font-size:15px}
+.room{font-weight:800;font-size:14px;padding:2px 8px;border-radius:6px;background:var(--rb);color:var(--rc);white-space:nowrap}
+.dur{color:var(--ink);font-weight:600;white-space:nowrap}
+.vol{margin-top:7px;font-size:14px;line-height:1.35}
+.vol b{font-weight:600}
+.miss{color:var(--red);font-weight:700}
+.mat{margin-top:4px;font-size:13px;color:var(--mute)}
+.mat b{color:var(--ink)}
+.band .mat{flex-basis:100%}
+.bar{position:relative;height:6px;border-radius:3px;background:var(--line);margin-top:9px;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--rc)}
+.band{border-radius:10px;padding:9px 12px;background:var(--rb);border-left:6px solid var(--rc);display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;align-items:baseline}
+.band .vol{flex-basis:100%;margin-top:4px}
+.band .t{font-weight:700;flex:1}
+.band .dur{font-size:14px;flex:none;white-space:nowrap}
+.gap{grid-column:2;display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;padding:10px 0 0}
+.gap::before,.gap::after{content:"";flex:1;border-top:1.5px dashed var(--line)}
+.empty{color:var(--mute);padding:40px 0;text-align:center}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:10px 0 0 72px}
+@media(min-width:600px){.slot{grid-template-columns:76px minmax(0,1fr)}.time{font-size:24px}.scale{margin-left:86px}}
+</style>
+<main><div class="wrap">
+  <div id="list"><p class="lade">Programm wird geladen …</p></div>
+  <p class="foot"><span id="stand"></span> · <button type="button" id="reload">↻ neu laden</button></p>
+</div></main>
+
+<script>
+{
+let DATA = [], GAST = false;
+let DAYS = [["Mo","Montag"],["Di","Dienstag"],["Mi","Mittwoch"],["Do","Donnerstag"],["Fr","Freitag"],["Sa","Samstag"],["So","Sonntag"]];
+const CLS = {"1":["--r1","--r1b"],"2":["--r2","--r2b"],"3":["--r3","--r3b"],"W":["--rw","--rwb"],"P":["--meal","--mealb"],"L":["--plen","--plenb"]};
+let NAMEN = {}, MAT = "Material/Setup";
+// Kürzel → Name von der Startseite (Spalte „Name“); Kombinationen wie „Big/Outer“ einzeln
+const nm = code => String(code || "").split("/").map(x => NAMEN[x.trim()] || x.trim()).join(" / ");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hm = m => String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const durTxt = m => (m>=60 ? Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":"") : m+" min");
+const D0 = 8*60, D1 = 24*60;
+let day, filt = "all";
+try { filt = localStorage.getItem("kuc-filter") || "all"; } catch(e) {}
+
+const daysEl = document.getElementById("days");
+function buildDays(){
+  daysEl.innerHTML = DAYS.map(([k,n]) => `<button type="button" id="d-${k}" data-d="${k}" aria-label="${n}">${k}</button>`).join("");
+}
+buildDays();
+const filtEl = document.getElementById("filt");
+// Raumfilter: Namen kommen von der Startseite (Kürzel der Räume 1–3), Filter läuft über die Raumfarbe
+function buildFilters(raeume){
+  const r = (raeume && raeume.length ? raeume : ["Raum 1","Raum 2","Raum 3"]);
+  const F = [["all","Alle",null],["1",r[0]||"Raum 1","--r1"],["2",r[1]||"Raum 2","--r2"],["3",r[2]||"Raum 3","--r3"],["W","andere Orte","--rw"]];
+  if (!F.some(f => f[0]===filt)) filt = "all";
+  filtEl.innerHTML = F.map(([k,n,c]) => `<button type="button" id="f-${k}" data-f="${k}">${c?`<span class="dot" style="background:var(${c})"></span>`:""}${esc(n)}</button>`).join("");
+}
+
+function matches(it){
+  if (filt === "all") return true;
+  if (it.c === "P" || it.c === "L") return true;
+  return it.c === filt;
+}
+
+function card(it){
+  const [c,b] = CLS[it.c];
+  const style = `--rc:var(${c});--rb:var(${b})`;
+  const len = it.e - it.s;
+  let vol = "";
+  const vo = it.vo.length ? `<b>VO:</b> ${it.vo.map(esc).join(", ")}` : (it.von>0 ? `<span class="miss">VO fehlt</span>` : "");
+  const es = it.es.length ? `<b>ES:</b> ${it.es.map(esc).join(", ")}` : (it.esn>0 ? `<span class="miss">ES fehlt</span>` : "");
+  const short = (it.von>0 && it.vo.length && it.vo.length<it.von) ? ` <span class="miss">(${it.von} benötigt)</span>` : "";
+  if (vo || es) vol = `<div class="vol">${vo}${short}${vo&&es?"<br>":""}${es}</div>`;
+  const mat = it.m ? `<div class="mat"><b>${esc(MAT)}:</b> ${esc(it.m)}</div>` : "";
+  if (it.c === "P") {   // Balken (Essen, Check-in, Aufbau …) – VO/ES darunter, wenn eingetragen
+    return `<div class="band" style="${style}"><span class="t">${esc(it.t)}</span><span class="dur">bis ${hm(it.e)}</span>${vol}${mat}</div>`;
+  }
+  const left = Math.max(0,(it.s-D0)/(D1-D0)*100), width = Math.max(1.5,Math.min(100-left,len/(D1-D0)*100));
+  return `<article class="card" style="${style}">
+    <div class="t">${esc(it.t)}</div>
+    ${it.l?`<div class="who">${esc(it.l)}</div>`:""}
+    <div class="meta">${it.r?`<span class="room">${esc(nm(it.r))}</span>`:`<span class="room">alle</span>`}<span class="dur">${hm(it.s)}–${hm(it.e)} · ${durTxt(len)}</span></div>
+    ${vol}
+    ${mat}
+    <div class="bar" aria-hidden="true"><i style="left:${left}%;width:${width}%"></i></div>
+  </article>`;
+}
+
+function render(){
+  // gleiche Startzeit: gemeinsame Punkte (Essen, Check-in …) zuerst, dann Workshops nach Ende
+  const rang = it => (it.c === "P" || it.c === "L") ? 0 : 1;
+  const items = DATA.filter(it => it.d === day && matches(it)).sort((a,b) => a.s-b.s || rang(a)-rang(b) || a.e-b.e);
+  const name = DAYS.find(d => d[0]===day)[1];
+  for (const b of daysEl.children) b.setAttribute("aria-pressed", b.dataset.d===day);
+  for (const b of filtEl.children) b.setAttribute("aria-pressed", b.dataset.f===filt);
+  if (!items.length) { document.getElementById("list").innerHTML = `<p class="empty">An diesem Tag ist hier nichts eingetragen.</p>`; return; }
+  let html = "", busyUntil = null;
+  const groups = [];
+  for (const it of items) {
+    const g = groups[groups.length-1];
+    if (g && g.s === it.s) g.items.push(it); else groups.push({s:it.s, items:[it]});
+  }
+  for (const g of groups) {
+    if (busyUntil !== null && g.s > busyUntil) {
+      html += `<div class="slot"><div></div><div class="gap">frei ${hm(busyUntil)}–${hm(g.s)} · ${durTxt(g.s-busyUntil)}</div></div>`;
+    }
+    html += `<section class="slot"><div class="time">${hm(g.s)}</div><div class="cards">${g.items.map(card).join("")}</div></section>`;
+    const end = Math.max(...g.items.map(i => i.e));
+    busyUntil = busyUntil === null ? end : Math.max(busyUntil, end);
+  }
+  document.getElementById("list").innerHTML = html;
+}
+
+function setDay(k, push){
+  day = k;
+  try { localStorage.setItem("kuc-day", k); } catch(e) {}
+
+  render();
+  window.scrollTo({top:0});
+}
+daysEl.addEventListener("click", e => { const b = e.target.closest("button"); if (b) setDay(b.dataset.d, true); });
+filtEl.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; filt = b.dataset.f; try { localStorage.setItem("kuc-filter", filt); } catch(err) {} render(); });
+// (in der Google-Web-App gibt es keine Adress-Anker)
+if (false) window.addEventListener("hashchange", () => { const k = location.hash.slice(1,3); const f = DAYS.find(d => d[0].toLowerCase()===k); if (f) setDay(f[0], false); });
+
+let start = "Mi";
+try { const s = localStorage.getItem("kuc-day"); if (s && DAYS.some(d => d[0]===s)) start = s; } catch(e) {}
+day = start;
+document.getElementById("list").innerHTML = `<p class="empty">Programm wird geladen …</p>`;
+function anzeigen(json){
+  const res = JSON.parse(json);
+  DATA = res.items || [];
+  NAMEN = res.namen || {};
+  if (res.matLabel) MAT = res.matLabel;
+  buildFilters(res.raeume);
+  standZeigen(res.stand);
+  render();
+}
+const API = "https://script.google.com/macros/s/AKfycbybb8vuBnRwlbvbgZqItTGHoNLjQFW6wZXpYpQJEc3WL-xa7OFko8eG_IkpZUwLjjl5CQ/exec";
+GAST = !window.INTERN;
+const SPEICHER = "kuc-programm-" + (GAST ? "gast" : "intern");
+const ohneStand = t => String(t || "").replace(/"stand":"[^"]*"/, "");
+let zuletzt = "";
+// Programm aus Google holen; bis es da ist (oder ohne Empfang), bleibt der zuletzt gespeicherte Stand sichtbar
+function load(neu){
+  const st = document.getElementById("stand");
+  if (neu) st.textContent = "Programm wird geladen …";
+  const ctl = ("AbortController" in window) ? new AbortController() : null;
+  const uhr = setTimeout(() => ctl && ctl.abort(), 25000);
+  fetch(API + "?daten=" + (GAST ? "gast" : "intern") + (neu ? "&neu=1" : ""), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(txt => {
+      JSON.parse(txt);                                   // nur gültige Daten übernehmen
+      try { localStorage.setItem(SPEICHER, txt); } catch (e) {}
+      if (ohneStand(txt) === ohneStand(zuletzt)) {       // nichts geändert: nur „Stand“ auffrischen, Liste bleibt ruhig
+        const s2 = JSON.parse(txt).stand; zuletzt = txt; standZeigen(s2); return;
+      }
+      zuletzt = txt; anzeigen(txt);
+    })
+    .catch(() => {
+      if (DATA.length) st.textContent = "offline – " + st.textContent.replace(/^offline – /, "").replace("Programm wird geladen …", "letzter Stand");
+      else document.getElementById("list").innerHTML = '<p class="lade">Programm konnte nicht geladen werden – kein Empfang?<br>Unten auf ↻ neu laden tippen.</p>';
+    })
+    .finally(() => clearTimeout(uhr));
+}
+function standZeigen(stand){
+  const d = new Date(), heute = String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+".";
+  const s = String(stand || "");
+  document.getElementById("stand").textContent = "Stand " + (s.startsWith(heute) ? s.slice(heute.length).trim() : s);
+}
+document.getElementById("reload").addEventListener("click", () => load(true));
+// Gäste-Ansicht: nur Mi–So (Orga-Punkte und Volunteers liefert der Server für Gäste gar nicht erst)
+function gastModus(){
+  DAYS = DAYS.filter(d => ["Mi","Do","Fr","Sa","So"].includes(d[0]));
+  buildDays();
+  if (!DAYS.some(d => d[0] === day)) day = "Mi";
+}
+if (GAST) gastModus();
+// sofort den zuletzt gespeicherten Stand zeigen, dann frisch laden
+try { zuletzt = localStorage.getItem(SPEICHER) || ""; } catch (e) {}
+if (zuletzt) { try { anzeigen(zuletzt); } catch (e) { zuletzt = ""; } }
+load(false);
+// automatisch nachladen, wenn die Seite wieder geöffnet wird
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(false); });
+}
+</script>
+<script>
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+</body>
+</html>
