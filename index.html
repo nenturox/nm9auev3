@@ -123,7 +123,7 @@ const CLS = {"1":["--r1","--r1b"],"2":["--r2","--r2b"],"3":["--r3","--r3b"],"W":
 // Reihenfolge der Räume in Liste und Filter; alle anderen Orte kommen danach
 let RAUMFOLGE = ["Big","Outer","Heart"];
 const raumRang = code => { const i = RAUMFOLGE.indexOf(String(code || "").split("/")[0].trim()); return i < 0 ? RAUMFOLGE.length : i; };
-let NAMEN = {}, MAT = "Material/Setup";
+let NAMEN = {}, MAT = "ToDo";
 // Kürzel → Name von der Startseite (Spalte „Name“); Kombinationen wie „Big/Outer“ einzeln
 const nm = code => String(code || "").split("/").map(x => NAMEN[x.trim()] || x.trim()).join(" / ");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -180,7 +180,7 @@ function card(it){
   return `<article class="card" style="${style}">
     <div class="t">${esc(it.t)}</div>
     ${it.l?`<div class="who">${esc(it.l)}</div>`:""}
-    <div class="meta">${raumSchilder(it)}<span class="dur">${hm(it.s)}–${hm(it.e)} · ${durTxt(len)}</span></div>
+    <div class="meta">${raumSchilder(it)}<span class="dur">${hm(it.s)}–${hm(it.e)}</span></div>
     ${vol}
     ${mat}
     <div class="bar" aria-hidden="true"><i style="left:${left}%;width:${width}%"></i></div>
