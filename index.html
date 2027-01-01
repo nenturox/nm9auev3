@@ -160,12 +160,12 @@ function card(it){
   const style = `--rc:var(${c});--rb:var(${b})`;
   const len = it.e - it.s;
   let vol = "";
-  // ES ist kein eigener Volunteer: steht ES auf Ja, heißt die Zeile VO/ES. Ein Name mit „½“ zählt als halber Dienst.
+  // VO/ES: ein eingeteilter VO macht ES mit. Bei ES = 1 oder 2 gibt es eine eigene ES-Zeile. Ein Name mit „½“ zählt als halber Dienst.
   const rolle = it.esj ? "VO/ES" : "VO";
   const vo = it.vo.length ? `<b>${rolle}:</b> ${it.vo.map(esc).join(", ")}` : (it.von>0 ? `<span class="miss">${rolle} fehlt</span>` : "");
-  const besetzt = it.vo.reduce((n, x) => n + (/½/.test(x) ? .5 : 1), 0);
-  const short = (it.von>0 && it.vo.length && besetzt<it.von) ? ` <span class="miss">(${String(it.von).replace(".", ",")} benötigt)</span>` : "";
-  if (vo) vol = `<div class="vol">${vo}${short}</div>`;
+  const es = it.es.length ? `<b>ES:</b> ${it.es.map(esc).join(", ")}` : (it.esn>0 ? `<span class="miss">ES fehlt</span>` : "");
+  const kurz = (wer, n) => (n>0 && wer.length && wer.reduce((s, x) => s + (/½/.test(x) ? .5 : 1), 0) < n) ? ` <span class="miss">(${String(n).replace(".", ",")} benötigt)</span>` : "";
+  if (vo || es) vol = `<div class="vol">${vo}${kurz(it.vo, it.von)}${vo&&es?"<br>":""}${es}${kurz(it.es, it.esn)}</div>`;
   const mat = it.m ? `<div class="mat"><b>${esc(MAT)}:</b> ${esc(it.m)}</div>` : "";
   if (it.c === "P") {   // Balken (Essen, Check-in, Aufbau …) – VO/ES darunter, wenn eingetragen
     return `<div class="band" style="${style}"><span class="t">${esc(it.t)}</span><span class="dur">bis ${hm(it.e)}</span>${vol}${mat}</div>`;
