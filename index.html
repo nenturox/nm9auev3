@@ -114,6 +114,9 @@ main{padding:6px max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-a
 let DATA = [], GAST = false;
 let DAYS = [["Mo","Montag"],["Di","Dienstag"],["Mi","Mittwoch"],["Do","Donnerstag"],["Fr","Freitag"],["Sa","Samstag"],["So","Sonntag"]];
 const CLS = {"1":["--r1","--r1b"],"2":["--r2","--r2b"],"3":["--r3","--r3b"],"W":["--rw","--rwb"],"P":["--meal","--mealb"],"L":["--plen","--plenb"]};
+// Reihenfolge der Räume in Liste und Filter; alle anderen Orte kommen danach
+const RAUMFOLGE = ["Big","Outer","Heart"];
+const raumRang = code => { const i = RAUMFOLGE.indexOf(String(code || "").split("/")[0].trim()); return i < 0 ? RAUMFOLGE.length : i; };
 let NAMEN = {}, MAT = "Material/Setup";
 // Kürzel → Name von der Startseite (Spalte „Name“); Kombinationen wie „Big/Outer“ einzeln
 const nm = code => String(code || "").split("/").map(x => NAMEN[x.trim()] || x.trim()).join(" / ");
@@ -133,7 +136,8 @@ const filtEl = document.getElementById("filt");
 // Raumfilter: Namen kommen von der Startseite (Kürzel der Räume 1–3), Filter läuft über die Raumfarbe
 function buildFilters(raeume){
   const r = (raeume && raeume.length ? raeume : ["Raum 1","Raum 2","Raum 3"]);
-  const F = [["all","Alle",null],["1",r[0]||"Raum 1","--r1"],["2",r[1]||"Raum 2","--r2"],["3",r[2]||"Raum 3","--r3"],["W","andere Orte","--rw"]];
+  const R = [1,2,3].map(i => [String(i), r[i-1]||"Raum "+i, "--r"+i]).sort((a,b) => raumRang(a[1])-raumRang(b[1]));
+  const F = [["all","Alle",null], ...R, ["W","andere Orte","--rw"]];
   if (!F.some(f => f[0]===filt)) filt = "all";
   filtEl.innerHTML = F.map(([k,n,c]) => `<button type="button" id="f-${k}" data-f="${k}">${c?`<span class="dot" style="background:var(${c})"></span>`:""}${esc(n)}</button>`).join("");
 }
@@ -141,7 +145,14 @@ function buildFilters(raeume){
 function matches(it){
   if (filt === "all") return true;
   if (it.c === "P" || it.c === "L") return true;
-  return it.c === filt;
+  return (it.cs || [it.c]).includes(filt);   // Workshop in 2 Räumen: erscheint bei beiden
+}
+
+// Raumschild; bei Workshops in 2 Räumen je Raum eines in seiner Farbe
+function raumSchilder(it){
+  if (!it.r) return `<span class="room">alle</span>`;
+  if (!it.cs) return `<span class="room">${esc(nm(it.r))}</span>`;
+  return it.r.split("/").map((x,i) => `<span class="room" style="--rc:var(${(CLS[it.cs[i]]||CLS.W)[0]})">${esc(nm(x))}</span>`).join("");
 }
 
 function card(it){
@@ -149,10 +160,12 @@ function card(it){
   const style = `--rc:var(${c});--rb:var(${b})`;
   const len = it.e - it.s;
   let vol = "";
-  const vo = it.vo.length ? `<b>VO:</b> ${it.vo.map(esc).join(", ")}` : (it.von>0 ? `<span class="miss">VO fehlt</span>` : "");
-  const es = it.es.length ? `<b>ES:</b> ${it.es.map(esc).join(", ")}` : (it.esn>0 ? `<span class="miss">ES fehlt</span>` : "");
-  const short = (it.von>0 && it.vo.length && it.vo.length<it.von) ? ` <span class="miss">(${it.von} benötigt)</span>` : "";
-  if (vo || es) vol = `<div class="vol">${vo}${short}${vo&&es?"<br>":""}${es}</div>`;
+  // ES ist kein eigener Volunteer: steht ES auf Ja, heißt die Zeile VO/ES. Ein Name mit „½“ zählt als halber Dienst.
+  const rolle = it.esj ? "VO/ES" : "VO";
+  const vo = it.vo.length ? `<b>${rolle}:</b> ${it.vo.map(esc).join(", ")}` : (it.von>0 ? `<span class="miss">${rolle} fehlt</span>` : "");
+  const besetzt = it.vo.reduce((n, x) => n + (/½/.test(x) ? .5 : 1), 0);
+  const short = (it.von>0 && it.vo.length && besetzt<it.von) ? ` <span class="miss">(${String(it.von).replace(".", ",")} benötigt)</span>` : "";
+  if (vo) vol = `<div class="vol">${vo}${short}</div>`;
   const mat = it.m ? `<div class="mat"><b>${esc(MAT)}:</b> ${esc(it.m)}</div>` : "";
   if (it.c === "P") {   // Balken (Essen, Check-in, Aufbau …) – VO/ES darunter, wenn eingetragen
     return `<div class="band" style="${style}"><span class="t">${esc(it.t)}</span><span class="dur">bis ${hm(it.e)}</span>${vol}${mat}</div>`;
@@ -161,7 +174,7 @@ function card(it){
   return `<article class="card" style="${style}">
     <div class="t">${esc(it.t)}</div>
     ${it.l?`<div class="who">${esc(it.l)}</div>`:""}
-    <div class="meta">${it.r?`<span class="room">${esc(nm(it.r))}</span>`:`<span class="room">alle</span>`}<span class="dur">${hm(it.s)}–${hm(it.e)} · ${durTxt(len)}</span></div>
+    <div class="meta">${raumSchilder(it)}<span class="dur">${hm(it.s)}–${hm(it.e)} · ${durTxt(len)}</span></div>
     ${vol}
     ${mat}
     <div class="bar" aria-hidden="true"><i style="left:${left}%;width:${width}%"></i></div>
@@ -169,9 +182,9 @@ function card(it){
 }
 
 function render(){
-  // gleiche Startzeit: gemeinsame Punkte (Essen, Check-in …) zuerst, dann Workshops nach Ende
+  // gleiche Startzeit: gemeinsame Punkte (Essen, Check-in …) zuerst, dann Workshops nach Ende, bei gleichem Ende nach Raum (RAUMFOLGE)
   const rang = it => (it.c === "P" || it.c === "L") ? 0 : 1;
-  const items = DATA.filter(it => it.d === day && matches(it)).sort((a,b) => a.s-b.s || rang(a)-rang(b) || a.e-b.e);
+  const items = DATA.filter(it => it.d === day && matches(it)).sort((a,b) => a.s-b.s || rang(a)-rang(b) || a.e-b.e || raumRang(a.r)-raumRang(b.r));
   const name = DAYS.find(d => d[0]===day)[1];
   for (const b of daysEl.children) b.setAttribute("aria-pressed", b.dataset.d===day);
   for (const b of filtEl.children) b.setAttribute("aria-pressed", b.dataset.f===filt);
