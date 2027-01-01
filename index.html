@@ -78,6 +78,8 @@ main{padding:6px max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-a
 .slot{display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 10px;padding-top:14px}
 .time{color:var(--brand);font-weight:800;font-stretch:118%;font-size:21px;letter-spacing:-.02em;line-height:1;white-space:nowrap;padding-top:6px}
 .cards{display:grid;gap:8px}
+.wunschlink{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;margin-top:8px;padding:8px 14px;border:1.5px solid var(--brand);border-radius:10px;color:var(--brand);font-weight:700;text-decoration:none}
+.wunschlink[hidden]{display:none}
 .lade{text-align:center;color:var(--mute);font-size:16px;padding:40px 16px}
 .card{background:color-mix(in srgb,var(--rc) 9%,var(--card));border:1px solid color-mix(in srgb,var(--rc) 30%,var(--card));border-left:6px solid var(--rc);border-radius:10px;padding:10px 12px 9px;box-shadow:0 3px 10px light-dark(rgba(0,0,0,.12),rgba(0,0,0,.45))}
 .card .room{background:color-mix(in srgb,var(--rc) 22%,var(--card))}
@@ -105,6 +107,7 @@ main{padding:6px max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-a
 @media(min-width:600px){.slot{grid-template-columns:76px minmax(0,1fr)}.time{font-size:24px}.scale{margin-left:86px}}
 </style>
 <main><div class="wrap">
+  <a id="wunschlink" class="wunschlink" target="_blank" rel="noopener" hidden>WS-Wünsche &amp; Dienstplan<span aria-hidden="true">›</span></a>
   <div id="list"><p class="lade">Programm wird geladen …</p></div>
   <p class="foot"><span id="stand"></span> · <button type="button" id="reload">↻ neu laden</button></p>
 </div></main>
@@ -253,6 +256,7 @@ function anzeigen(json){
 // Neues Festivaljahr: hier den Link der neuen Web-App eintragen (steht in der Festivalplanung auf „Start“). Alles andere kommt aus der Tabelle.
 const API = "https://script.google.com/macros/s/AKfycbybb8vuBnRwlbvbgZqItTGHoNLjQFW6wZXpYpQJEc3WL-xa7OFko8eG_IkpZUwLjjl5CQ/exec";
 GAST = !window.INTERN;
+if (!GAST) { const w = document.getElementById("wunschlink"); w.href = API + "?wunsch"; w.hidden = false; }   // nur in der internen Ansicht
 const SPEICHER = "kuc-programm-" + (GAST ? "gast" : "intern");
 const ohneStand = t => String(t || "").replace(/"stand":"[^"]*"/, "");
 let zuletzt = "";
