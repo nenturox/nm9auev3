@@ -112,10 +112,11 @@ main{padding:6px max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-a
 <script>
 {
 let DATA = [], GAST = false;
-let DAYS = [["Mo","Montag"],["Di","Dienstag"],["Mi","Mittwoch"],["Do","Donnerstag"],["Fr","Freitag"],["Sa","Samstag"],["So","Sonntag"]];
+const ALLE_TAGE = [["Mo","Montag"],["Di","Dienstag"],["Mi","Mittwoch"],["Do","Donnerstag"],["Fr","Freitag"],["Sa","Samstag"],["So","Sonntag"]];
+let DAYS = ALLE_TAGE, GAESTE_TAGE = ["Mi","Do","Fr","Sa","So"];
 const CLS = {"1":["--r1","--r1b"],"2":["--r2","--r2b"],"3":["--r3","--r3b"],"W":["--rw","--rwb"],"P":["--meal","--mealb"],"L":["--plen","--plenb"]};
 // Reihenfolge der Räume in Liste und Filter; alle anderen Orte kommen danach
-const RAUMFOLGE = ["Big","Outer","Heart"];
+let RAUMFOLGE = ["Big","Outer","Heart"];
 const raumRang = code => { const i = RAUMFOLGE.indexOf(String(code || "").split("/")[0].trim()); return i < 0 ? RAUMFOLGE.length : i; };
 let NAMEN = {}, MAT = "Material/Setup";
 // Kürzel → Name von der Startseite (Spalte „Name“); Kombinationen wie „Big/Outer“ einzeln
@@ -207,7 +208,7 @@ function render(){
 }
 
 function setDay(k, push){
-  day = k;
+  day = k; wahl = true;
   try { localStorage.setItem("kuc-day", k); } catch(e) {}
 
   render();
@@ -218,26 +219,58 @@ filtEl.addEventListener("click", e => { const b = e.target.closest("button"); if
 // (in der Google-Web-App gibt es keine Adress-Anker)
 if (false) window.addEventListener("hashchange", () => { const k = location.hash.slice(1,3); const f = DAYS.find(d => d[0].toLowerCase()===k); if (f) setDay(f[0], false); });
 
+let wahl = false;                                        // hat jemand schon selbst einen Tag gewählt?
 let start = "Mi";
-try { const s = localStorage.getItem("kuc-day"); if (s && DAYS.some(d => d[0]===s)) start = s; } catch(e) {}
+try { const s = localStorage.getItem("kuc-day"); if (s && DAYS.some(d => d[0]===s)) { start = s; wahl = true; } } catch(e) {}
 day = start;
 document.getElementById("list").innerHTML = `<p class="empty">Programm wird geladen …</p>`;
+// Einstellungen von der Startseite (Raumfolge, Raumfarben, Gästetage); fehlt etwas, gilt der eingebaute Wert
+function einstellen(cfg){
+  if (!cfg) return;
+  if (cfg.folge && cfg.folge.length) RAUMFOLGE = cfg.folge;
+  (cfg.farben || []).forEach((f, i) => {
+    const s = document.documentElement.style;
+    s.setProperty("--r" + (i+1), `light-dark(${f.hell},${f.dunkel})`);
+    s.setProperty("--r" + (i+1) + "b", `light-dark(${f.hellB},${f.dunkelB})`);
+  });
+  if (cfg.tage && cfg.tage.length) {
+    GAESTE_TAGE = cfg.tage;
+    if (GAST) gastModus();
+    if (!wahl && DAYS.some(d => d[0] === GAESTE_TAGE[0])) day = GAESTE_TAGE[0];
+  }
+  if (cfg.name && cfg.name !== "Expand & Connect") document.title = cfg.name + (GAST ? " Programm" : " Programm Intern");
+}
 function anzeigen(json){
   const res = JSON.parse(json);
   DATA = res.items || [];
   NAMEN = res.namen || {};
   if (res.matLabel) MAT = res.matLabel;
+  einstellen(res.cfg);
   buildFilters(res.raeume);
   standZeigen(res.stand);
   render();
 }
+// Neues Festivaljahr: hier den Link der neuen Web-App eintragen (steht in der Festivalplanung auf „Start“). Alles andere kommt aus der Tabelle.
 const API = "https://script.google.com/macros/s/AKfycbybb8vuBnRwlbvbgZqItTGHoNLjQFW6wZXpYpQJEc3WL-xa7OFko8eG_IkpZUwLjjl5CQ/exec";
 GAST = !window.INTERN;
 const SPEICHER = "kuc-programm-" + (GAST ? "gast" : "intern");
 const ohneStand = t => String(t || "").replace(/"stand":"[^"]*"/, "");
 let zuletzt = "";
+// Klappt das Laden nicht, versucht es die App von selbst noch einmal: [frühestens, spätestens] in Sekunden je Versuch.
+// Der Zeitpunkt ist zufällig, damit nicht alle Handys gleichzeitig wiederkommen (Google erlaubt 30 Abrufe auf einmal).
+const WIEDERHOLEN = [[3,8],[6,16],[12,30],[25,60],[45,90]];
+let versuch = 0, wecker = 0, ladeNr = 0;
+function spaeterNochmal(){
+  if (versuch >= WIEDERHOLEN.length) return false;
+  const [von, bis] = WIEDERHOLEN[versuch++];
+  wecker = setTimeout(() => { if (!document.hidden) load(false, true); }, (von + Math.random() * (bis - von)) * 1000);   // im Hintergrund nicht; beim Öffnen wird ohnehin geladen
+  return true;
+}
 // Programm aus Google holen; bis es da ist (oder ohne Empfang), bleibt der zuletzt gespeicherte Stand sichtbar
-function load(neu){
+function load(neu, vonSelbst){
+  clearTimeout(wecker);
+  if (!vonSelbst) versuch = 0;
+  const nr = ++ladeNr;
   const st = document.getElementById("stand");
   if (neu) st.textContent = "Programm wird geladen …";
   const ctl = ("AbortController" in window) ? new AbortController() : null;
@@ -246,6 +279,7 @@ function load(neu){
     .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
     .then(txt => {
       JSON.parse(txt);                                   // nur gültige Daten übernehmen
+      if (nr === ladeNr) versuch = 0;
       try { localStorage.setItem(SPEICHER, txt); } catch (e) {}
       if (ohneStand(txt) === ohneStand(zuletzt)) {       // nichts geändert: nur „Stand“ auffrischen, Liste bleibt ruhig
         const s2 = JSON.parse(txt).stand; zuletzt = txt; standZeigen(s2); return;
@@ -253,8 +287,15 @@ function load(neu){
       zuletzt = txt; anzeigen(txt);
     })
     .catch(() => {
+      if (nr !== ladeNr) return;                         // inzwischen läuft schon ein neuerer Abruf
+      const nochmal = spaeterNochmal();
       if (DATA.length) st.textContent = "offline – " + st.textContent.replace(/^offline – /, "").replace("Programm wird geladen …", "letzter Stand");
-      else document.getElementById("list").innerHTML = '<p class="lade">Programm konnte nicht geladen werden – kein Empfang?<br>Unten auf ↻ neu laden tippen.</p>';
+      else {
+        st.textContent = "";
+        document.getElementById("list").innerHTML = nochmal
+          ? '<p class="lade">Das Programm lädt gerade nicht.<br>Die App versucht es gleich von selbst noch einmal …</p>'
+          : '<p class="lade">Programm konnte nicht geladen werden – kein Empfang?<br>Unten auf ↻ neu laden tippen.</p>';
+      }
     })
     .finally(() => clearTimeout(uhr));
 }
@@ -266,9 +307,9 @@ function standZeigen(stand){
 document.getElementById("reload").addEventListener("click", () => load(true));
 // Gäste-Ansicht: nur Mi–So (Orga-Punkte und Volunteers liefert der Server für Gäste gar nicht erst)
 function gastModus(){
-  DAYS = DAYS.filter(d => ["Mi","Do","Fr","Sa","So"].includes(d[0]));
+  DAYS = ALLE_TAGE.filter(d => GAESTE_TAGE.includes(d[0]));
   buildDays();
-  if (!DAYS.some(d => d[0] === day)) day = "Mi";
+  if (!DAYS.some(d => d[0] === day)) day = DAYS[0][0];
 }
 if (GAST) gastModus();
 // sofort den zuletzt gespeicherten Stand zeigen, dann frisch laden
@@ -277,6 +318,8 @@ if (zuletzt) { try { anzeigen(zuletzt); } catch (e) { zuletzt = ""; } }
 load(false);
 // automatisch nachladen, wenn die Seite wieder geöffnet wird
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(false); });
+// … und sobald das Handy wieder Empfang hat
+window.addEventListener("online", () => load(false));
 }
 </script>
 <script>
