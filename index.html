@@ -236,8 +236,21 @@ GAST = !window.INTERN;
 const SPEICHER = "kuc-programm-" + (GAST ? "gast" : "intern");
 const ohneStand = t => String(t || "").replace(/"stand":"[^"]*"/, "");
 let zuletzt = "";
+// Klappt das Laden nicht, versucht es die App von selbst noch einmal: [frühestens, spätestens] in Sekunden je Versuch.
+// Der Zeitpunkt ist zufällig, damit nicht alle Handys gleichzeitig wiederkommen (Google erlaubt 30 Abrufe auf einmal).
+const WIEDERHOLEN = [[3,8],[6,16],[12,30],[25,60],[45,90]];
+let versuch = 0, wecker = 0, ladeNr = 0;
+function spaeterNochmal(){
+  if (versuch >= WIEDERHOLEN.length) return false;
+  const [von, bis] = WIEDERHOLEN[versuch++];
+  wecker = setTimeout(() => { if (!document.hidden) load(false, true); }, (von + Math.random() * (bis - von)) * 1000);   // im Hintergrund nicht; beim Öffnen wird ohnehin geladen
+  return true;
+}
 // Programm aus Google holen; bis es da ist (oder ohne Empfang), bleibt der zuletzt gespeicherte Stand sichtbar
-function load(neu){
+function load(neu, vonSelbst){
+  clearTimeout(wecker);
+  if (!vonSelbst) versuch = 0;
+  const nr = ++ladeNr;
   const st = document.getElementById("stand");
   if (neu) st.textContent = "Programm wird geladen …";
   const ctl = ("AbortController" in window) ? new AbortController() : null;
@@ -246,6 +259,7 @@ function load(neu){
     .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
     .then(txt => {
       JSON.parse(txt);                                   // nur gültige Daten übernehmen
+      if (nr === ladeNr) versuch = 0;
       try { localStorage.setItem(SPEICHER, txt); } catch (e) {}
       if (ohneStand(txt) === ohneStand(zuletzt)) {       // nichts geändert: nur „Stand“ auffrischen, Liste bleibt ruhig
         const s2 = JSON.parse(txt).stand; zuletzt = txt; standZeigen(s2); return;
@@ -253,8 +267,15 @@ function load(neu){
       zuletzt = txt; anzeigen(txt);
     })
     .catch(() => {
+      if (nr !== ladeNr) return;                         // inzwischen läuft schon ein neuerer Abruf
+      const nochmal = spaeterNochmal();
       if (DATA.length) st.textContent = "offline – " + st.textContent.replace(/^offline – /, "").replace("Programm wird geladen …", "letzter Stand");
-      else document.getElementById("list").innerHTML = '<p class="lade">Programm konnte nicht geladen werden – kein Empfang?<br>Unten auf ↻ neu laden tippen.</p>';
+      else {
+        st.textContent = "";
+        document.getElementById("list").innerHTML = nochmal
+          ? '<p class="lade">Das Programm lädt gerade nicht.<br>Die App versucht es gleich von selbst noch einmal …</p>'
+          : '<p class="lade">Programm konnte nicht geladen werden – kein Empfang?<br>Unten auf ↻ neu laden tippen.</p>';
+      }
     })
     .finally(() => clearTimeout(uhr));
 }
@@ -277,6 +298,8 @@ if (zuletzt) { try { anzeigen(zuletzt); } catch (e) { zuletzt = ""; } }
 load(false);
 // automatisch nachladen, wenn die Seite wieder geöffnet wird
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(false); });
+// … und sobald das Handy wieder Empfang hat
+window.addEventListener("online", () => load(false));
 }
 </script>
 <script>
